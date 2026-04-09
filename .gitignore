@@ -1,0 +1,11 @@
+# Security
+.env
+
+# Dependencies
+node_modules/
+
+# OS files
+.DS_Store
+
+# Logs
+*.log
