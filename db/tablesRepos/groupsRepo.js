@@ -29,7 +29,6 @@ export class GroupRepo {
     }
 
     async createScheduleInDb (scheduleName, adminId) {
-        console.log(adminId);
         const invitationCode = this.generateUniqueGroupId();
 
         const queryText = `
@@ -49,17 +48,23 @@ export class GroupRepo {
         }
     }
 
-    async deleteScheduleInDB (scheduleId) {
-        const quertText = `
-        DELETE FROM groups
-        WHERE id = $1;
-        `
+    async deleteScheduleInDB (groupId) {
+        const queryText = `
+        WITH deleted_group AS (
+        DELETE FROM groups 
+        WHERE id = $1 
+        RETURNING id
+        )
+        UPDATE users 
+        SET group_id = NULL, role = NULL 
+        WHERE group_id = $1;
+        `;
 
         try {
-            await this.pool.query(quertText, [scheduleId]);
+            await this.pool.query(queryText, [groupId]);
         }
         catch (err) {
-            console.error('DB error deleting schedule:', err.stack);
+            console.error('DB error deleting group:', err.stack);
             throw err;
         }
 

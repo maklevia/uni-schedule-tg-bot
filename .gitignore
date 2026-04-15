@@ -9,3 +9,6 @@ node_modules/
 
 # Logs
 *.log
+
+#file for db migration
+db_migration.sql

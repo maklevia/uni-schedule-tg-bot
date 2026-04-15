@@ -3,27 +3,10 @@ export class UserRepo {
         this.pool = pool;
     }
 
-    async isUserInDB (telegramId) {
-        const queryText = `
-        SELECT EXISTS (SELECT * 
-        FROM users
-        WHERE telegram_id = $1
-        ) AS isRegistered;
-        `
-        try {
-            const {rows} = await this.pool.query(queryText, [telegramId]);
-            const result = rows[0].isregistered;
-            return result;
-        }
-        catch (err) {
-            console.error('DB error checking user registration:', err.stack);
-            return false;
-        }
-    }
 
-    async getUserRole (telegramId) {
+    async getUserById (telegramId) {
         const queryText = `
-        SELECT role
+        SELECT *
         FROM users
         WHERE telegram_id = $1;
         `
@@ -32,10 +15,10 @@ export class UserRepo {
             if (rows.length === 0) {
                 return null; // User not found
             }
-            return rows[0].role;
+            return rows[0];
         }
         catch (err) {
-            console.error('DB error fetching user role:', err.stack);
+            console.error('DB error fetching user:', err.stack);
             return null;
         }
     }
@@ -71,4 +54,37 @@ export class UserRepo {
         }
     }
 
+    async updateUserRole (telegramId, newRole) {
+        const queryText = `
+        UPDATE users 
+        SET role = $2
+        WHERE telegram_id = $1
+        RETURNING *;
+        `;
+
+        try {
+            await this.pool.query(queryText, [telegramId, newRole]);
+        }
+        catch (err) {
+            console.log("DB error updating user role:", err.stack);
+            throw err;
+        }
+    }
+
+    async removeUserFromGroup (telegramId) {
+        const queryText = `
+        UPDATE users 
+        SET group_id = NULL
+        WHERE telegram_id = $1
+        RETURNING *;
+        `;
+
+        try {
+            await this.pool.query(queryText, [telegramId]);
+        }
+        catch (err) {
+            console.log("DB error removing user from group:", err.stack);
+            throw err;
+        }
+    }
 }
