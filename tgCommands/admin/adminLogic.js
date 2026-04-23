@@ -18,4 +18,5 @@ export class AdminLogic {
             await ctx.reply('Вибачте, виникла помилка при реєстрації. Спробуйте пізніше.');
          }
     }
+
 }

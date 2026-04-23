@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { Telegraf, Scenes, session } from 'telegraf';
-import { createScheduleScene } from './scenes/scenes.js';
+import { setupScenes } from './scenes/setupScenes.js';
+
 
 import { DataBase } from './db/db.js';
 import { Handler } from './tgCommands/commandsHandler.js';
@@ -17,9 +18,7 @@ bot.use((ctx, next) => {
   return next();
 });
 
-const stage = new Scenes.Stage([createScheduleScene]);
-bot.use(session());
-bot.use(stage.middleware());
+setupScenes(bot);
 
 const handler = new Handler(bot);
 

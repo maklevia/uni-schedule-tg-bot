@@ -5,7 +5,7 @@ export class ClassesRepo {
 
     async createClassInDB (className, groupId, type, timeSlot, teacher, link, cabinet) {
         const queryText = `
-        INSERT INTO classes (name, group_id, type, time_slot, teacher, link, cabinet)
+        INSERT INTO classes (name, group_id, type, time_crone, teacher, link, cabinet)
         VALUES ($1, $2, $3, $4, $5, $6, $7);
         `
         try {
@@ -17,13 +17,13 @@ export class ClassesRepo {
         }
     }
 
-    async deleteClassFromDB (className, classType, classId) {
+    async deleteClassFromDB (timeCrone, groupId) {
         const queryText = `
         DELETE FROM classes
-        WHERE name = $1 AND type = $2 AND id = $3;
+        WHERE time_crone = $1 AND group_id = $2;
         `
         try {
-            await this.pool.query(queryText, [className, classType, classId]);
+            await this.pool.query(queryText, [timeCrone, groupId]);
         }
         catch (err) {
             console.error('DB error deleting class:', err.stack);
@@ -31,4 +31,37 @@ export class ClassesRepo {
         }
     }
 
+    async getClassesByDayOfWeek(dayOfWeek, groupId) {
+        const queryText = `
+        SELECT * FROM classes
+        WHERE group_id = $1 
+        AND time_crone ~ (' ' || $2 || '$')
+        ORDER BY 
+                split_part(time_crone, ' ', 2)::int ASC,
+                split_part(time_crone, ' ', 1)::int ASC;
+        `;
+
+        try {
+            const classesResult = await this.pool.query(queryText, [groupId, dayOfWeek]);
+            return classesResult.rows;
+        }
+        catch (err) {
+            console.error('DB error fetching classes:', err.stack);
+            throw err;
+        }
+    }
+    async getClassByTimeAndGroup(timeCrone, groupId) {
+        const queryText = `
+        SELECT * FROM CLASSES
+        WHERE time_crone = $1 AND group_id = $2;
+        `
+
+        try {
+            const classByTime = await this.pool.query(queryText, [timeCrone, groupId]);
+            return classByTime.rows;
+        } catch(error) {
+            console.log('Console fetching class by time from DB: ', error);
+        }
+
+    }
 }

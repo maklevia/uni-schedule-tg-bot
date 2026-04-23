@@ -87,4 +87,18 @@ export class UserRepo {
             throw err;
         }
     }
+
+    async getUsersByGroupId(groupId) {
+        const queryText = `
+        SELECT username FROM USERS
+        WHERE group_id = $1;
+        `
+
+        try{
+            const result = await this.pool.query(queryText, [groupId]);
+            return result.rows || [];
+        } catch (error) {
+            console.log('Error fetching users by group ID', error.stack);
+        }
+    }
 }

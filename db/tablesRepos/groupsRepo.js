@@ -19,7 +19,7 @@ export class GroupRepo {
         `
        try {
          const result = await this.pool.query(queryText, [invitationCode, group_id]);
-         return result.rows[0].name; 
+         return result.rows[0]?.name;
         
        }
        catch(err) {
@@ -103,4 +103,17 @@ export class GroupRepo {
         }
     }
 
+    async getGroupByInviteCode(inviteCode) {
+    const queryText = `
+        SELECT * FROM groups 
+        WHERE invitation_code = $1;
+    `;
+        try {
+            const result = await this.pool(queryText, [inviteCode]);
+           return result.rows.length > 0 ? result.rows[0] : null;
+        } catch (error) {
+           console.error('Помилка пошуку групи за кодом:', error.stack);
+           return null;
+        }
+    }
 }
