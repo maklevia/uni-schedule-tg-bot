@@ -109,11 +109,27 @@ export class GroupRepo {
         WHERE invitation_code = $1;
     `;
         try {
-            const result = await this.pool(queryText, [inviteCode]);
+            const result = await this.pool.query(queryText, [inviteCode]);
            return result.rows.length > 0 ? result.rows[0] : null;
         } catch (error) {
            console.error('Помилка пошуку групи за кодом:', error.stack);
            return null;
         }
+    }
+
+    async getGroupInfo(telegramId) {
+        const queryText = `
+        SELECT * FROM groups
+        JOIN users ON groups.id = users.group_id
+        WHERE users.telegram_id = $1
+        `
+
+        try {
+            const result = await this.pool.query(queryText, [telegramId]);
+            return result.rows[0];
+        } catch (error) {
+            console.log('Error getting group info from DB: ', error);
+        }
+
     }
 }

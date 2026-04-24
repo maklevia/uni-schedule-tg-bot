@@ -6,10 +6,12 @@ export class ClassesRepo {
     async createClassInDB (className, groupId, type, timeSlot, teacher, link, cabinet) {
         const queryText = `
         INSERT INTO classes (name, group_id, type, time_crone, teacher, link, cabinet)
-        VALUES ($1, $2, $3, $4, $5, $6, $7);
+        VALUES ($1, $2, $3, $4, $5, $6, $7)
+        RETURNING *;
         `
         try {
-            await this.pool.query(queryText, [className, groupId, type, timeSlot, teacher, link, cabinet]);
+            const result = await this.pool.query(queryText, [className, groupId, type, timeSlot, teacher, link, cabinet]);
+            return result.rows[0];
         }
         catch (err) {
             console.error('DB error creating new class:', err.stack);
@@ -58,7 +60,7 @@ export class ClassesRepo {
 
         try {
             const classByTime = await this.pool.query(queryText, [timeCrone, groupId]);
-            return classByTime.rows;
+            return classByTime.rows[0];
         } catch(error) {
             console.log('Console fetching class by time from DB: ', error);
         }
@@ -73,10 +75,11 @@ export class ClassesRepo {
         `
 
         try {
-            let resultClasses = await this.pool.query(queryText, [timeCrone, userId]);
-            return relustClasses.rows || [];
+            const resultClasses = await this.pool.query(queryText, [timeCrone, userId]);
+            return resultClasses.rows || [];
         } catch(error) {
             console.log('Error fetching classes by time and user from DB: ', error);
+            return [];
         }
     }
 

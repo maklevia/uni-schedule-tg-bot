@@ -1,5 +1,12 @@
-import { createClassMessage } from "../scenes/keyboardScenes.js";
+import { createClassMessage } from "../utils/scheduleFormatter.js";
 import cron from 'node-cron';
+
+function buildDbTimeForDay(dbTime, dayIndex) {
+    const [rawMinute, rawHour] = dbTime.trim().split(/\s+/);
+    const minute = String(Number(rawMinute)).padStart(2, '0');
+    const hour = String(Number(rawHour)).padStart(2, '0');
+    return `${minute} ${hour} * * ${dayIndex}`;
+}
 
 async function getUsersForReminders(db, timeCrone, isAtExactTime) {
     try {
@@ -16,8 +23,7 @@ async function getUsersForReminders(db, timeCrone, isAtExactTime) {
 
 async function getClassData(db, timeCrone, userId) {
     try {
-        const classData = await db.classRepo.getClassByTimeAndUser(timeCrone, userId);
-        return classData?.rows || [];
+        return await db.classRepo.getClassByTimeAndUser(timeCrone, userId);
     } catch (error) {
         console.error('Error fetching class data:', error);
         return [];
@@ -26,8 +32,8 @@ async function getClassData(db, timeCrone, userId) {
 
 async function getReminderMessage(db, timeCrone, userId, isAtExactTime) {
     const classData = await getClassData(db, timeCrone, userId);
-    let reminderMessage = isAtExactTime ? '❗️Зараз починається пара!\n' : '❗️За 30 хвилин почанається пара\n\n';
-    reminderMessage += createClassMessage(classData);
+    let reminderMessage = isAtExactTime ? '❗️Зараз починається пара!\n\n' : '❗️За 30 хвилин починається пара\n\n';
+    reminderMessage += createClassMessage(classData[0]);
 
     return reminderMessage;
 }
@@ -36,12 +42,12 @@ async function getReminderMessage(db, timeCrone, userId, isAtExactTime) {
 const scheduleConfig = [
     {
         cron: '40 8 * * 1-5', 
-        dbTime: '40 8 * * ',
+        dbTime: '40 08 * * ',
         isAtExactTime: true
     },
     {
         cron: '10 8 * * 1-5', 
-        dbTime: '40 8 * * ',
+        dbTime: '40 08 * * ',
         isAtExactTime: false
     },
 
@@ -84,18 +90,14 @@ const scheduleConfig = [
 
 export function sendRemindersToUsers(bot, db) {
     scheduleConfig.forEach(item => {
-        // The timezone object MUST be inside the schedule call
         cron.schedule(item.cron, async () => {
             const now = new Date();
-            const dayIndex = now.toLocaleDateString('en-GB', { 
-                weekday: 'numeric', 
-                timeZone: 'Europe/Kyiv' 
-            });
-
-            const timeForDB = item.dbTime + dayIndex;
+            const dayIndex = now.getDay();
+            const timeForDB = buildDbTimeForDay(item.dbTime, dayIndex);
 
             try {
                 const users = await getUsersForReminders(db, timeForDB, item.isAtExactTime);
+
                 
                 if (!users || users.length === 0) return;
 
@@ -107,7 +109,7 @@ export function sendRemindersToUsers(bot, db) {
 
                     const message = await getReminderMessage(db, timeForDB, userId, item.isAtExactTime);
                     
-                    await bot.telegram.sendMessage(userId, message);
+                    await bot.telegram.sendMessage(userId, message, { parse_mode: 'HTML' });
                 }
             } catch (error) {
                 console.error('Error sending reminders:', error);

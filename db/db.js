@@ -3,6 +3,7 @@ import { UserRepo } from './tablesRepos/usersRepo.js';
 import { GroupRepo } from './tablesRepos/groupsRepo.js';
 import dotenv from 'dotenv'; // Імпортуємо dotenv
 import { ClassesRepo } from './tablesRepos/classesRepo.js';
+import { RemindersRepo } from './tablesRepos/remindersRepo.js';
 
 dotenv.config();
 
@@ -19,6 +20,7 @@ export class DataBase {
         this.userRepo = new UserRepo(this.pool);
         this.groupRepo = new GroupRepo(this.pool);
         this.classRepo = new ClassesRepo(this.pool);
+        this.remRepo = new RemindersRepo(this.pool);
     }
 
 }

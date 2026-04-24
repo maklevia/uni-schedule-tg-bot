@@ -12,12 +12,6 @@ export class StudentLogic {
                 await ctx.reply('Групи за таким посиланням не існує!');
                 return;
             }
-        } catch (error) {
-            console.log('Error hadling invitation link validation: ', error);
-            return;
-        }
-
-        try {
             
             if (!user) {
                 await ctx.db.userRepo.addUserToDB(username, telegramId, 'student');
@@ -27,6 +21,7 @@ export class StudentLogic {
                 await ctx.reply(`${username}, тепер ви маєте роль студента.`);
             }
             await ctx.db.groupRepo.addStudentToSchedule(telegramId, invitationCode);
+            await ctx.db.remRepo.createRemindersForClassesInDb(telegramId, group.id);
             await ctx.reply(`Ви успішно приєдналися до групи!`, Keyboards.studentMenu());
          } catch (error) {
             console.error('Помилка в addStudentToSchedule:', error);

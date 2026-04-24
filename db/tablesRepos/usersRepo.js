@@ -109,14 +109,15 @@ export class UserRepo {
         JOIN reminder_settings ON users.id = reminder_settings.user_id
         JOIN classes ON reminder_settings.class_id = classes.id
         WHERE classes.time_crone = $1
-        AND (reminder_settings.notifications -> $2)::boolean = TRUE;;
+        AND COALESCE((reminder_settings.notifications ->> $2)::boolean, false) = TRUE;
         `
 
         try {
-            const resultUsers = this.pool.query(queryText, [timeCrone, timeToSend]);
+            const resultUsers = await this.pool.query(queryText, [timeCrone, timeToSend]);
             return resultUsers.rows;
         } catch (error) {
             console.log('Error fetching users for sending reminders from DB: ', error);
+            return [];
         }
     }
 }

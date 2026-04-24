@@ -1,15 +1,23 @@
-import { Telegraf, Scenes, session } from 'telegraf';
-import { createScheduleScene, createClassScene } from './scenes.js';
-import { viewScheduleScene, removeClassScene } from './keyboardScenes.js';
+import { Scenes, session } from 'telegraf';
+import { createScheduleScene, createClassScene, removeClassScene, viewScheduleScene, settingRemindersScene } from './wizards/index.js';
 import { Keyboards } from '../tgCommands/keyboard.js';
 
 export const setupScenes = (bot) => {
 
-    const stage = new Scenes.Stage([createScheduleScene, createClassScene, viewScheduleScene, removeClassScene]);
+    const stage = new Scenes.Stage([createScheduleScene, createClassScene, viewScheduleScene, removeClassScene, settingRemindersScene]);
 
     stage.hears('❌Cкасувати', async (ctx) => {
     if (ctx.scene.current) {
         try {
+            try {
+                if (ctx.session.buttonMessageId) {
+                    await ctx.telegram.deleteMessage(ctx.chat.id, ctx.session.buttonMessageId);
+                    delete ctx.session.buttonMessageId;
+                }
+            } catch(error) {
+               console.log('Error deleting message while canceling scene: ', error)
+            }
+
             const telegramID = ctx.from.id;
             const user = await ctx.db.userRepo.getUserById(telegramID);
             const userRole = user.role;
