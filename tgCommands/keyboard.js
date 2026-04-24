@@ -34,9 +34,9 @@ export class Keyboards {
     }
     static reminderSettingsMenu() {
         return Markup.inlineKeyboard([
-            [Markup.button.callback('Нагадування за 10 хв', '10')],
-            [Markup.button.callback('Нагадування за 1 годину', '1')],
-            [Markup.button.callback('Вимкнути всі нагадування', 'disabled')]
+            [Markup.button.callback('Нагадування на початку пари', 'at_time_rem')],
+            [Markup.button.callback('Нагадування за 30хв до початку пари', 'prior_30m_rem')],
+            [Markup.button.callback('Вимкнути всі нагадування', 'get_all_rem_disabled')]
         ]);
     }
 

@@ -2,6 +2,7 @@ import 'dotenv/config';
 import { Telegraf, Scenes, session } from 'telegraf';
 import { setupScenes } from './scenes/setupScenes.js';
 
+import { sendRemindersToUsers } from './reminders/sendReminders.js';
 
 import { DataBase } from './db/db.js';
 import { Handler } from './tgCommands/commandsHandler.js';
@@ -20,8 +21,9 @@ bot.use((ctx, next) => {
 
 setupScenes(bot);
 
-const handler = new Handler(bot);
+sendRemindersToUsers(bot, db);
 
+const handler = new Handler(bot);
 
 (async () => {
     try {

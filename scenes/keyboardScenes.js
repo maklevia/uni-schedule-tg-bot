@@ -2,7 +2,7 @@ import { Scenes, Telegraf, Markup } from "telegraf";
 import { Keyboards } from "../tgCommands/keyboard.js";
 
 
-function convertClassType(type) {
+export function convertClassType(type) {
     switch(type) {
         case 'lecture':
             return 'Лекція';
@@ -21,7 +21,7 @@ function convertClassType(type) {
     }
 }
 
-function getReadableTime(crone) {
+export function getReadableTime(crone) {
     const [time] = crone.split('* *');
     const [minute, hour] = time.split(' ');
 
@@ -43,16 +43,10 @@ function getReadableTime(crone) {
     }
 }
 
-
-async function formatSchedule(rows) {
-    if (rows.length === 0) return "Пар немає! 🎉";
-    let message = "<b>Розклад на обраний день:</b>\n\n";
-
-    rows.forEach((row, index) => {
-        const lessonNumber = index + 1;
-        const readableTime = getReadableTime(row.time_crone); 
+export function createClassMessage(row) {
+    const readableTime = getReadableTime(row.time_crone); 
         
-        message += `<b>${lessonNumber}. ${row.name} (${readableTime})</b>\n`;
+        let message = `<b> ${row.name} (${readableTime})</b>\n`;
 
         if (row.type) {
             const readableType = convertClassType(row.type);
@@ -70,6 +64,18 @@ async function formatSchedule(rows) {
         }
 
         message += "\n"; 
+    return message;
+}
+
+
+async function formatSchedule(rows) {
+    if (rows.length === 0) return "Пар немає! 🎉";
+    let message = "<b>Розклад на обраний день:</b>\n\n";
+
+    rows.forEach((row, index) => {
+        const lessonNumber = index + 1;
+        message += `<b>${lessonNumber}. </b> `;
+        message += createClassMessage(row);
     });
 
     return message;
@@ -95,13 +101,14 @@ export const viewScheduleScene = new Scenes.WizardScene (
 
         ctx.deleteMessage(ctx.wizard.state.msg1.message_id).catch(() => {});
         ctx.deleteMessage().catch(() => {});
+        let keyboard = Keyboards.adminMenu();
 
         try {
         const telegramId = ctx.from.id;
         const user = await ctx.db.userRepo.getUserById(telegramId);
         const groupId = user.group_id;
 
-        const keyboard = user.role === 'admin' ? Keyboards.adminMenu() : Keyboards.studentMenu();
+        keyboard = user.role === 'admin' ? Keyboards.adminMenu() : Keyboards.studentMenu();
 
         const classes = await ctx.db.classRepo.getClassesByDayOfWeek(dayOfWeek, groupId);
         const message = await formatSchedule(classes);

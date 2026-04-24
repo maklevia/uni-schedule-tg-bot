@@ -62,6 +62,22 @@ export class ClassesRepo {
         } catch(error) {
             console.log('Console fetching class by time from DB: ', error);
         }
-
     }
+
+    async getClassByTimeAndUser(timeCrone, userId) {
+        const queryText = `
+        SELECT * FROM classes
+        JOIN users ON classes.group_id = users.group_id
+        WHERE classes.time_crone = $1 AND
+        users.telegram_id = $2;
+        `
+
+        try {
+            let resultClasses = await this.pool.query(queryText, [timeCrone, userId]);
+            return relustClasses.rows || [];
+        } catch(error) {
+            console.log('Error fetching classes by time and user from DB: ', error);
+        }
+    }
+
 }
