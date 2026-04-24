@@ -1,4 +1,4 @@
-import { Markup, Scenes } from 'telegraf';
+import { Markup, Scenes, session } from 'telegraf';
 import { Keyboards } from '../../tgCommands/keyboard.js';
 import { getReadableTime } from '../../utils/scheduleFormatter.js';
 
@@ -14,8 +14,8 @@ export const settingRemindersScene = new Scenes.WizardScene (
     async (ctx) => {
         await ctx.answerCbQuery();
         await ctx.deleteMessage().catch(() => {});
-        ctx.wizard.state.mes1 = await ctx.reply('Завантаження меню...', Keyboards.remove());
-        await ctx.reply('Оберіть день пари, нагадування для якої хочете налаштувати: ',
+        ctx.wizard.state.mes1 = await ctx.reply('Завантаження меню...', Keyboards.whileInSceneMenu());
+        const buttonMessage = await ctx.reply('Оберіть день пари, нагадування для якої хочете налаштувати: ',
             Markup.inlineKeyboard([
                 [
                     Markup.button.callback('Понеділок', '1'),
@@ -30,6 +30,7 @@ export const settingRemindersScene = new Scenes.WizardScene (
                 ]
             ])
         )
+        ctx.session.buttonMessageId = buttonMessage.message_id
         return ctx.wizard.next();
     },
 
@@ -68,10 +69,11 @@ export const settingRemindersScene = new Scenes.WizardScene (
             Markup.button.callback(`${lesson.name} (${getReadableTime(lesson.time_crone)})`, lesson.time_crone)
         );
         
-        await ctx.editMessageText('Оберіть пару для налаштування нагадуваннь:', Markup.inlineKeyboard([
+        const buttonMessage = await ctx.editMessageText('Оберіть пару для налаштування нагадуваннь:', Markup.inlineKeyboard([
             ...classesTimes.map(btn => [btn]),
             [Markup.button.callback('⬅️Назад до вибору дня', 'back_to_day')]
         ]));
+        ctx.session.buttonMessageId = buttonMessage.message_id
         return ctx.wizard.next();
     },
 
@@ -83,17 +85,13 @@ export const settingRemindersScene = new Scenes.WizardScene (
 
         const callbackData = ctx.callbackQuery.data;
 
-        // Do not treat control buttons as class-time selection.
-        if (REMINDER_CONTROL_CALLBACKS.has(callbackData)) {
-            return;
-        }
-
         ctx.wizard.state.time = callbackData;
         await ctx.answerCbQuery();
 
         try {
             const settingsKeyboard = await getReminderKeyboard(ctx)
             await ctx.editMessageText('Налаштуйте нагадування: ', settingsKeyboard)
+            await ctx.reply('Щоб вийти з режиму налаштування, натисніть відповідну кнопку.', Keyboards.remove());
 
         } catch(error) {
             console.log('Error setting reminders: ', error);
